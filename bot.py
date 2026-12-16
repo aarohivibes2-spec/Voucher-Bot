@@ -26,7 +26,7 @@ UPI_ID = os.environ.get("UPI_ID", "Paytm.s2b9rko@pty")
 UPI_NAME = "Voucher Store"
 ADMIN_USERNAME = "LYIHU3"
 ADMIN_ID = 9263443424
-BOT_USERNAME = "@Voucherr_hubbot"
+BOT_USERNAME = "@Vouchers_hubbot"
 
 # Channel jahan verify aur auto-post dono honge
 PROOF_CHANNEL_ID = "@Giftvoucherhub"
