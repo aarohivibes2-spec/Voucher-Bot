@@ -20,27 +20,26 @@ from telegram.ext import (
 )
 
 # ================= CONFIGURATION =================
-# Render ke Environment Variables se ya direct yahan se token lega
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "9236129256:AAFPGzxNlZIhA-2zLgh-tCxi687smn86Tqc")
-UPI_ID = os.environ.get("UPI_ID", "Paytm.s2b9rko@pty")  # Apni UPI ID yahan dalein
+UPI_ID = os.environ.get("UPI_ID", "Paytm.s2b9rko@pty")
 UPI_NAME = "Voucher Store"
 ADMIN_USERNAME = "LYIHU3"
 ADMIN_ID = 9263443424
 
+# Updated Channel
 CHANNELS = [
-    ("Join Channel 1", "https://t.me/Giftandcreditcardproofs", "@Giftandcreditcardproofs"),
-    ("Join Channel 2", "https://t.me/Amazon_refunds_all", "@Amazon_refunds_all")
+    ("🔵 Join Voucher Hub", "https://t.me/Giftvoucherhub", "@Giftvoucherhub"),
 ]
 
 VOUCHERS = {
-    "amz_800": {"btn": "Amazon 800 - ₹499", "name": "Amazon Rs.800 Gift Card", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
-    "amz_500": {"btn": "Amazon 500 - ₹249", "name": "Amazon Rs.500 Gift Card", "stock": 10, "tiers": {1: 249, 2: 239, 5: 229, 10: 209}},
-    "flp_800": {"btn": "Flipkart 800 - ₹499", "name": "Flipkart Rs.800 Gift Card", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
-    "mmt_10k": {"btn": "MakeMyTrip 10k - ₹1999", "name": "MakeMyTrip Rs.10000 Voucher", "stock": 5, "tiers": {1: 1999, 2: 1949, 5: 1899, 10: 1799}},
-    "blk_1200": {"btn": "BlinkIt 1200 - ₹599", "name": "BlinkIt Rs.1200 Voucher", "stock": 8, "tiers": {1: 599, 2: 589, 5: 569, 10: 549}},
-    "play_800": {"btn": "PlayStore 800 - ₹499", "name": "PlayStore Rs.800 Recharge Code", "stock": 12, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
-    "zom_800": {"btn": "Zomato 800 - ₹349", "name": "Zomato Rs.800 Voucher", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
-    "swg_849": {"btn": "Swiggy 849 - ₹349", "name": "Swiggy Rs.849 Voucher", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
+    "amz_800": {"btn": "🟠 Amazon 800 - ₹499", "name": "Amazon Rs.800 Gift Card", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
+    "amz_500": {"btn": "🟡 Amazon 500 - ₹249", "name": "Amazon Rs.500 Gift Card", "stock": 10, "tiers": {1: 249, 2: 239, 5: 229, 10: 209}},
+    "flp_800": {"btn": "🔵 Flipkart 800 - ₹499", "name": "Flipkart Rs.800 Gift Card", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
+    "mmt_10k": {"btn": "🔴 MakeMyTrip 10k - ₹1999", "name": "MakeMyTrip Rs.10000 Voucher", "stock": 5, "tiers": {1: 1999, 2: 1949, 5: 1899, 10: 1799}},
+    "blk_1200": {"btn": "🟡 BlinkIt 1200 - ₹599", "name": "BlinkIt Rs.1200 Voucher", "stock": 8, "tiers": {1: 599, 2: 589, 5: 569, 10: 549}},
+    "play_800": {"btn": "🟢 PlayStore 800 - ₹499", "name": "PlayStore Rs.800 Recharge Code", "stock": 12, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
+    "zom_800": {"btn": "🔴 Zomato 800 - ₹349", "name": "Zomato Rs.800 Voucher", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
+    "swg_849": {"btn": "🟠 Swiggy 849 - ₹349", "name": "Swiggy Rs.849 Voucher", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
 }
 
 USER_WALLETS = {}
@@ -71,15 +70,15 @@ def generate_upi_qr(amount: float, order_id: str) -> io.BytesIO:
 
 def main_menu_keyboard():
     keyboard = [
-        ["Buy Vouchers 🏷️", "History 📜"],
-        ["Disclaimer ⚠️", "Support ☎️"],
-        ["💰 Balance", "🏠 Main Menu"],
+        ["🟢 Buy Vouchers 🏷️", "🟣 History 📜"],
+        ["🟡 Disclaimer ⚠️", "🔵 Support ☎️"],
+        ["🟠 💰 Balance", "🔴 🏠 Main Menu"],
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
 def force_join_keyboard():
     buttons = [[InlineKeyboardButton(name, url=url)] for name, url, _ in CHANNELS]
-    buttons.append([InlineKeyboardButton("✅ Verify Channels", callback_data="verify_join")])
+    buttons.append([InlineKeyboardButton("🟢 ✅ Verify Channel", callback_data="verify_join")])
     return InlineKeyboardMarkup(buttons)
 
 async def is_user_joined(user_id: int, context: ContextTypes.DEFAULT_TYPE) -> bool:
@@ -108,14 +107,14 @@ def voucher_list_keyboard():
             row = []
     if row:
         buttons.append(row)
-    buttons.append([InlineKeyboardButton("🔙 Back to Main Menu", callback_data="main_menu")])
+    buttons.append([InlineKeyboardButton("🔴 🔙 Back to Main Menu", callback_data="main_menu")])
     return InlineKeyboardMarkup(buttons)
 
 # ================= HANDLERS =================
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     await update.message.reply_text(
-        f"👋 Hello {user.first_name}!\n\nBot use karne ke liye channels join karein:",
+        f"👋 Hello {user.first_name}!\n\nBot use karne ke liye niche diya gaya channel join karein:",
         reply_markup=force_join_keyboard(),
     )
 
@@ -140,7 +139,7 @@ async def handle_callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if await is_user_joined(user_id, context):
             await send_welcome_menu(query.message)
         else:
-            await query.answer("❌ Kripya pehle dono channels join karein!", show_alert=True)
+            await query.answer("❌ Kripya pehle channel join karein!", show_alert=True)
 
     elif data == "main_menu":
         context.user_data.clear()
@@ -173,13 +172,13 @@ async def handle_callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         keyboard = InlineKeyboardMarkup([
             [
-                InlineKeyboardButton("1 CODES*", callback_data=f"qty|{v_key}|1"),
-                InlineKeyboardButton("5 CODES*", callback_data=f"qty|{v_key}|5"),
+                InlineKeyboardButton("🟢 1 CODE*", callback_data=f"qty|{v_key}|1"),
+                InlineKeyboardButton("🔵 5 CODES*", callback_data=f"qty|{v_key}|5"),
             ],
-            [InlineKeyboardButton("✏️ Custom Quantity", callback_data=f"custom|{v_key}")],
+            [InlineKeyboardButton("🟡 ✏️ Custom Quantity", callback_data=f"custom|{v_key}")],
             [
-                InlineKeyboardButton("🔙 Back", callback_data="back_to_vouchers"),
-                InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu"),
+                InlineKeyboardButton("🟠 🔙 Back", callback_data="back_to_vouchers"),
+                InlineKeyboardButton("🔴 🏠 Main Menu", callback_data="main_menu"),
             ],
         ])
         if query.message.photo:
@@ -226,10 +225,10 @@ async def send_payment_qr(message, context, v_key: str, qty: int, delete_prev: b
         f"👉 Scan & pay then tap 'I've paid' below."
     )
     keyboard = InlineKeyboardMarkup([
-        [InlineKeyboardButton("I've paid", callback_data=f"paid|{order_id}")],
+        [InlineKeyboardButton("🟢 ✅ I've paid", callback_data=f"paid|{order_id}")],
         [
-            InlineKeyboardButton("🔙 Back", callback_data=f"v|{v_key}"),
-            InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu"),
+            InlineKeyboardButton("🟠 🔙 Back", callback_data=f"v|{v_key}"),
+            InlineKeyboardButton("🔴 🏠 Main Menu", callback_data="main_menu"),
         ],
     ])
 
@@ -239,7 +238,6 @@ async def send_payment_qr(message, context, v_key: str, qty: int, delete_prev: b
         except Exception:
             pass
 
-    # Agar custom photo bheji hai toh woh dikhayega, warna automatic QR banayega
     qr_photo = SAVED_QR_FILE_ID if SAVED_QR_FILE_ID else generate_upi_qr(total, order_id)
     await message.chat.send_photo(photo=qr_photo, caption=caption, reply_markup=keyboard)
 
@@ -247,7 +245,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
     user_id = update.effective_user.id
 
-    if text == "Buy Vouchers 🏷️":
+    if text == "🟢 Buy Vouchers 🏷️":
         context.user_data.clear()
         await update.message.reply_text(
             "⚠️ Note: Uncut screen recording is mandatory for any support or claims.\n\n⚡ Select your voucher below:",
@@ -255,7 +253,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
-    elif text == "History 📜":
+    elif text == "🟣 History 📜":
         orders = USER_ORDERS.get(user_id, [])
         if not orders:
             await update.message.reply_text("📦 NO Orders Yet !!\n\nRecently placed orders will be shown here !!")
@@ -266,23 +264,23 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text("\n".join(lines), parse_mode="Markdown")
         return
 
-    elif text == "Disclaimer ⚠️":
+    elif text == "🟡 Disclaimer ⚠️":
         await update.message.reply_text(
             "⚠️ Disclaimer\n\n• No Refund / Replacement Allowed\n• Contact Support for problems\n• No returns after purchasing\n• Prices are fixed !!"
         )
         return
 
-    elif text == "Support ☎️":
-        kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"💬 Message @{ADMIN_USERNAME}", url=f"https://t.me/{ADMIN_USERNAME}")]])
+    elif text == "🔵 Support ☎️":
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton(f"🔵 💬 Message @{ADMIN_USERNAME}", url=f"https://t.me/{ADMIN_USERNAME}")]])
         await update.message.reply_text(f"📞 Contact @{ADMIN_USERNAME} for support\nUser ID: {user_id}", reply_markup=kb)
         return
 
-    elif text == "💰 Balance":
+    elif text == "🟠 💰 Balance":
         bal = USER_WALLETS.get(user_id, 0.0)
         await update.message.reply_text(f"💼 Your Wallet Balance: ₹{bal:.2f}")
         return
 
-    elif text == "🏠 Main Menu":
+    elif text == "🔴 🏠 Main Menu":
         context.user_data.clear()
         await send_welcome_menu(update.message)
         return
@@ -321,7 +319,6 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
 def main():
-    # Render ke liye background web server chalu karein
     threading.Thread(target=start_web_server, daemon=True).start()
 
     app = Application.builder().token(BOT_TOKEN).build()
