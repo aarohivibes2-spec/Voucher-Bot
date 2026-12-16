@@ -21,11 +21,11 @@ from telegram.ext import (
 
 # ================= CONFIGURATION =================
 # Render ke Environment Variables se ya direct yahan se token lega
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "9107862411:AAFwC_C2yx-5sEHtzCm-_MG8OuBBCwxBXio")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9236129256:AAFPGzxNlZIhA-2zLgh-tCxi687smn86Tqc")
 UPI_ID = os.environ.get("UPI_ID", "Paytm.s2b9rko@pty")  # Apni UPI ID yahan dalein
 UPI_NAME = "Voucher Store"
-ADMIN_USERNAME = "LYIHU1"
-ADMIN_ID = 8687452366
+ADMIN_USERNAME = "LYIHU3"
+ADMIN_ID = 9263443424
 
 CHANNELS = [
     ("Join Channel 1", "https://t.me/Giftandcreditcardproofs", "@Giftandcreditcardproofs"),
