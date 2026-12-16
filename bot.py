@@ -1,6 +1,7 @@
 import os
 import io
 import random
+import asyncio
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import qrcode
@@ -25,26 +26,34 @@ UPI_ID = os.environ.get("UPI_ID", "Paytm.s2b9rko@pty")
 UPI_NAME = "Voucher Store"
 ADMIN_USERNAME = "LYIHU3"
 ADMIN_ID = 9263443424
+BOT_USERNAME = "@Voucherr_hubbot"
 
-# Updated Channel
+# Channel jahan verify aur auto-post dono honge
+PROOF_CHANNEL_ID = "@Giftvoucherhub"
+
 CHANNELS = [
-    ("🔵 Join Voucher Hub", "https://t.me/Giftvoucherhub", "@Giftvoucherhub"),
+    ("🔵 Join Voucher Hub", "https://t.me/Giftvoucherhub", PROOF_CHANNEL_ID),
 ]
 
+# Har voucher ki alag details (value, server, price)
 VOUCHERS = {
-    "amz_800": {"btn": "🟠 Amazon 800 - ₹499", "name": "Amazon Rs.800 Gift Card", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
-    "amz_500": {"btn": "🟡 Amazon 500 - ₹249", "name": "Amazon Rs.500 Gift Card", "stock": 10, "tiers": {1: 249, 2: 239, 5: 229, 10: 209}},
-    "flp_800": {"btn": "🔵 Flipkart 800 - ₹499", "name": "Flipkart Rs.800 Gift Card", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
-    "mmt_10k": {"btn": "🔴 MakeMyTrip 10k - ₹1999", "name": "MakeMyTrip Rs.10000 Voucher", "stock": 5, "tiers": {1: 1999, 2: 1949, 5: 1899, 10: 1799}},
-    "blk_1200": {"btn": "🟡 BlinkIt 1200 - ₹599", "name": "BlinkIt Rs.1200 Voucher", "stock": 8, "tiers": {1: 599, 2: 589, 5: 569, 10: 549}},
-    "play_800": {"btn": "🟢 PlayStore 800 - ₹499", "name": "PlayStore Rs.800 Recharge Code", "stock": 12, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
-    "zom_800": {"btn": "🔴 Zomato 800 - ₹349", "name": "Zomato Rs.800 Voucher", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
-    "swg_849": {"btn": "🟠 Swiggy 849 - ₹349", "name": "Swiggy Rs.849 Voucher", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
+    "amz_800": {"btn": "🟠 Amazon 800 - ₹499", "name": "Amazon 800", "value": "800", "server": "Server 1", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
+    "amz_500": {"btn": "🟡 Amazon 500 - ₹249", "name": "Amazon 500", "value": "500", "server": "Server 1", "stock": 10, "tiers": {1: 249, 2: 239, 5: 229, 10: 209}},
+    "flp_800": {"btn": "🔵 Flipkart 800 - ₹499", "name": "Flipkart 800", "value": "800", "server": "Server 2", "stock": 10, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
+    "mmt_10k": {"btn": "🔴 MakeMyTrip 10k - ₹1999", "name": "MakeMyTrip 10000", "value": "10000", "server": "Server 3", "stock": 5, "tiers": {1: 1999, 2: 1949, 5: 1899, 10: 1799}},
+    "blk_1200": {"btn": "🟡 BlinkIt 1200 - ₹599", "name": "BlinkIt 1200", "value": "1200", "server": "Server 2", "stock": 8, "tiers": {1: 599, 2: 589, 5: 569, 10: 549}},
+    "play_800": {"btn": "🟢 PlayStore 800 - ₹499", "name": "PlayStore 800", "value": "800", "server": "Server 1", "stock": 12, "tiers": {1: 499, 2: 489, 5: 479, 10: 459}},
+    "zom_800": {"btn": "🔴 Zomato 800 - ₹349", "name": "Zomato 800", "value": "800", "server": "Server 4", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
+    "swg_849": {"btn": "🟠 Swiggy 849 - ₹349", "name": "Swiggy 849", "value": "849", "server": "Server 4", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
+    "dom_849": {"btn": "🔵 Dominos 849 - ₹349", "name": "Dominos 849", "value": "849", "server": "Server 4", "stock": 10, "tiers": {1: 349, 2: 339, 5: 329, 10: 309}},
 }
 
 USER_WALLETS = {}
 USER_ORDERS = {}
+PENDING_ORDERS = {}
+ORDER_COUNTER = 70   # Order ID -000071 se start hogi
 SAVED_QR_FILE_ID = None
+AUTO_POST_ENABLED = True  # Auto-posting on/off toggle ke liye
 
 # ================= RENDER KEEP-ALIVE SERVER =================
 class HealthCheckHandler(BaseHTTPRequestHandler):
@@ -58,6 +67,55 @@ def start_web_server():
     server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
     server.serve_forever()
 
+# ================= AUTO CHANNEL POSTER (4-5 PER HOUR) =================
+async def auto_channel_poster(app: Application):
+    global ORDER_COUNTER
+    await asyncio.sleep(10)  # Bot start hone ke 10 sec baad shuru hoga
+    while True:
+        try:
+            if AUTO_POST_ENABLED:
+                ORDER_COUNTER += 1
+                order_id = f"-{ORDER_COUNTER:06d}"
+
+                # Random voucher select karein
+                v_key = random.choice(list(VOUCHERS.keys()))
+                voucher = VOUCHERS[v_key]
+
+                # Kabhi 1 aur kabhi 2 quantity ka realistic variation
+                qty = random.choices([1, 2], weights=[85, 15])[0]
+                unit_price = get_unit_price(voucher["tiers"], qty)
+                total_price = int(unit_price * qty)
+                total_value = int(voucher["value"]) * qty
+
+                # Realistic random 6-digit prefix + xxx (e.g., 745465xxx)
+                random_uid = f"{random.randint(500000, 999999)}xxx"
+
+                channel_post = (
+                    f"🧪 PURCHASE SUCCESS\n\n"
+                    f"📅 New Purchase Success\n\n"
+                    f"{voucher['name']}\n"
+                    f"Amount: {total_value}\n"
+                    f"Price: ₹{total_price}\n"
+                    f"Server: {voucher['server']}\n"
+                    f"Order ID: {order_id}\n"
+                    f"User ID: {random_uid}\n\n"
+                    f"Thanks for Checking ❤️\n"
+                    f"{BOT_USERNAME}"
+                )
+
+                await app.bot.send_message(chat_id=PROOF_CHANNEL_ID, text=channel_post)
+                print(f"Auto-posted order {order_id} to {PROOF_CHANNEL_ID}")
+
+        except Exception as e:
+            print(f"Auto-post error: {e}")
+
+        # 660 sec (11 min) se 960 sec (16 min) ke beech random delay -> har ghante ~4-5 posts
+        delay = random.randint(660, 960)
+        await asyncio.sleep(delay)
+
+async def post_init(app: Application):
+    asyncio.create_task(auto_channel_poster(app))
+
 # ================= HELPER FUNCTIONS =================
 def generate_upi_qr(amount: float, order_id: str) -> io.BytesIO:
     upi_link = f"upi://pay?pa={UPI_ID}&pn={UPI_NAME}&am={amount:.2f}&tn=Order_{order_id}&cu=INR"
@@ -67,6 +125,12 @@ def generate_upi_qr(amount: float, order_id: str) -> io.BytesIO:
     qr.save(bio, "PNG")
     bio.seek(0)
     return bio
+
+def mask_user_id(user_id: int) -> str:
+    uid_str = str(user_id)
+    if len(uid_str) > 3:
+        return uid_str[:-3] + "xxx"
+    return uid_str + "xxx"
 
 def main_menu_keyboard():
     keyboard = [
@@ -118,6 +182,14 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         reply_markup=force_join_keyboard(),
     )
 
+async def toggle_autopost(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global AUTO_POST_ENABLED
+    if update.effective_user.id != ADMIN_ID:
+        return
+    AUTO_POST_ENABLED = not AUTO_POST_ENABLED
+    status = "ON 🟢" if AUTO_POST_ENABLED else "OFF 🔴"
+    await update.message.reply_text(f"⚙️ Auto Channel Poster ab **{status}** hai!", parse_mode="Markdown")
+
 async def send_welcome_menu(message):
     await message.reply_text(
         "✨ Welcome to Cheap Gift Code and Voucher Bot ✨\n\nNiche diye gaye buttons se navigate karein 👇",
@@ -161,8 +233,9 @@ async def handle_callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         tiers = voucher["tiers"]
         text = (
-            f"🎁 {voucher['name']}\n"
-            f"Available stock: {voucher['stock']} codes\n\n"
+            f"🎁 {voucher['name']} (Value: ₹{voucher['value']})\n"
+            f"🖥️ Server: {voucher['server']}\n"
+            f"📦 Available stock: {voucher['stock']} codes\n\n"
             f"Available Packages (per-code):\n"
             f"• 1 Code -> ₹{tiers[1]:.2f} / code\n"
             f"• 2 Codes -> ₹{tiers[2]:.2f} / code\n"
@@ -201,15 +274,74 @@ async def handle_callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["awaiting_utr"] = order_id
         await query.message.reply_text("📲 Please send your 12-digit UTR Number:")
 
+    elif data.startswith("approve|"):
+        if user_id != ADMIN_ID:
+            return
+        order_id = data.split("|")[1]
+        order = PENDING_ORDERS.get(order_id)
+        if not order:
+            await query.edit_message_text("⚠️ Order already processed or not found.")
+            return
+
+        order["status"] = "Success ✅"
+        masked_uid = mask_user_id(order["user_id"])
+
+        channel_post = (
+            f"🧪 PURCHASE SUCCESS\n\n"
+            f"📅 New Purchase Success\n\n"
+            f"{order['voucher_name']}\n"
+            f"Amount: {order['total_value']}\n"
+            f"Price: ₹{int(order['total'])}\n"
+            f"Server: {order['server']}\n"
+            f"Order ID: {order['order_id']}\n"
+            f"User ID: {masked_uid}\n\n"
+            f"Thanks for Checking ❤️\n"
+            f"{BOT_USERNAME}"
+        )
+
+        try:
+            await context.bot.send_message(chat_id=PROOF_CHANNEL_ID, text=channel_post)
+            await query.edit_message_text(f"✅ **Approved & Published to Channel!**\n\nOrder ID: `{order_id}`", parse_mode="Markdown")
+            await context.bot.send_message(
+                chat_id=order["user_id"],
+                text=f"🎉 **Payment Verified!**\nOrder ID: `{order_id}` ({order['voucher_name']})\nAapka voucher jaldi hi bhej diya jayega!",
+                parse_mode="Markdown"
+            )
+        except Exception as e:
+            await query.edit_message_text(f"❌ Channel mein post nahi ho paya. Bot ko channel mein Admin banayein!\nError: {e}")
+
+    elif data.startswith("reject|"):
+        if user_id != ADMIN_ID:
+            return
+        order_id = data.split("|")[1]
+        order = PENDING_ORDERS.get(order_id)
+        if order:
+            order["status"] = "Rejected ❌"
+            await query.edit_message_text(f"❌ **Order Rejected:** `{order_id}`", parse_mode="Markdown")
+            try:
+                await context.bot.send_message(
+                    chat_id=order["user_id"],
+                    text=f"❌ Order `{order_id}` ka payment verify nahi ho paya. Support se sampark karein.",
+                    parse_mode="Markdown"
+                )
+            except Exception:
+                pass
+
 async def send_payment_qr(message, context, v_key: str, qty: int, delete_prev: bool = False):
+    global ORDER_COUNTER
+    ORDER_COUNTER += 1
+    order_id = f"-{ORDER_COUNTER:06d}"
+
     voucher = VOUCHERS[v_key]
     unit_price = get_unit_price(voucher["tiers"], qty)
     total = unit_price * qty
-    order_id = f"SX{random.randint(10000000, 99999999)}"
+    total_value = int(voucher["value"]) * qty
 
     context.user_data["current_order"] = {
         "order_id": order_id,
-        "voucher": voucher["name"],
+        "voucher_name": voucher["name"],
+        "total_value": total_value,
+        "server": voucher["server"],
         "qty": qty,
         "total": total,
     }
@@ -217,7 +349,8 @@ async def send_payment_qr(message, context, v_key: str, qty: int, delete_prev: b
     caption = (
         f"💳 Payment for {voucher['name']}\n\n"
         f"📌 Order ID: {order_id}\n"
-        f"🎁 Voucher: {voucher['name']}\n"
+        f"🎁 Voucher: {voucher['name']} (Value: ₹{total_value})\n"
+        f"🖥️ Server: {voucher['server']}\n"
         f"🔢 Qty: {qty}\n"
         f"💰 Per Code: ₹{unit_price:.2f}\n"
         f"💵 Total: ₹{total:.2f}\n\n"
@@ -260,7 +393,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         else:
             lines = ["📜 **Your Recent Orders:**\n"]
             for o in orders[-5:]:
-                lines.append(f"• `{o['order_id']}` - {o['voucher']} (x{o['qty']}) - ₹{o['total']:.2f} [{o['status']}]")
+                lines.append(f"• `{o['order_id']}` - {o['voucher_name']} (x{o['qty']}) - ₹{o['total']:.2f} [{o['status']}]")
             await update.message.reply_text("\n".join(lines), parse_mode="Markdown")
         return
 
@@ -299,7 +432,10 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             order_info = context.user_data.get("current_order", {})
             order_info["utr"] = text
             order_info["status"] = "Pending Verification"
+            order_info["user_id"] = user_id
+
             USER_ORDERS.setdefault(user_id, []).append(order_info)
+            PENDING_ORDERS[order_id] = order_info
 
             await update.message.reply_text(
                 f"✅ UTR `{text}` receive ho gaya hai!\n📌 Order ID: `{order_id}`\n\nPayment verify hote hi gift code bhej diya jayega.",
@@ -307,11 +443,23 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
             try:
                 msg = (
-                    f"🔔 **New Order!**\n👤 User: `{user_id}`\n📌 Order: `{order_id}`\n"
-                    f"🎁 Item: {order_info.get('voucher')}\n🔢 Qty: {order_info.get('qty')}\n"
-                    f"💵 Total: ₹{order_info.get('total')}\n🏦 UTR: `{text}`"
+                    f"🔔 **New Order Verification!**\n\n"
+                    f"👤 User: `{user_id}`\n"
+                    f"📌 Order ID: `{order_id}`\n"
+                    f"🎁 Item: {order_info.get('voucher_name')}\n"
+                    f"💰 Value: {order_info.get('total_value')}\n"
+                    f"🖥️ Server: {order_info.get('server')}\n"
+                    f"🔢 Qty: {order_info.get('qty')}\n"
+                    f"💵 Paid: ₹{int(order_info.get('total', 0))}\n"
+                    f"🏦 UTR: `{text}`"
                 )
-                await context.bot.send_message(chat_id=ADMIN_ID, text=msg, parse_mode="Markdown")
+                admin_kb = InlineKeyboardMarkup([
+                    [
+                        InlineKeyboardButton("🟢 ✅ Approve & Post", callback_data=f"approve|{order_id}"),
+                        InlineKeyboardButton("🔴 ❌ Reject", callback_data=f"reject|{order_id}"),
+                    ]
+                ])
+                await context.bot.send_message(chat_id=ADMIN_ID, text=msg, reply_markup=admin_kb, parse_mode="Markdown")
             except Exception:
                 pass
         else:
@@ -321,8 +469,9 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def main():
     threading.Thread(target=start_web_server, daemon=True).start()
 
-    app = Application.builder().token(BOT_TOKEN).build()
+    app = Application.builder().token(BOT_TOKEN).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("autopost", toggle_autopost))
     app.add_handler(MessageHandler(filters.PHOTO, save_qr_photo))
     app.add_handler(CallbackQueryHandler(handle_callbacks))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
